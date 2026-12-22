@@ -133,8 +133,8 @@
     list = list.filter(({ r, km }) => {
       if (km > maxKm) return false;
       if (maxBudget > 0) {
-        if (r.priceLevel == null) return includeUnknown;
-        if (r.priceLevel > maxBudget) return false;
+        if (r.priceLevel == null) { if (!includeUnknown) return false; }
+        else if (r.priceLevel > maxBudget) return false;
       }
       if (state.cuisines.size && !r.cuisines.some((c) => state.cuisines.has(c))) return false;
       return true;
