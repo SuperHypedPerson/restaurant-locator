@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ff5e7e" />
+  <title>Restaurant Locator</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🍜</span>
+      <div>
+        <h1>Restaurant Locator</h1>
+        <p class="tagline">Find good food near you, within your budget</p>
+      </div>
+    </div>
+    <button id="settingsBtn" class="ghost-btn" type="button">⚙ Sources</button>
+  </header>
+
+  <main id="view">
+    <!-- LIST VIEW -->
+    <section id="listView" class="view">
+      <div class="panel search-panel">
+        <form id="searchForm" class="search-row" autocomplete="off">
+          <input id="placeInput" type="text" placeholder="Type an address or area (e.g. Orchard Road)" aria-label="Location" />
+          <button class="btn primary" type="submit">Search</button>
+          <button class="btn accent" id="locateBtn" type="button" title="Use my current location">📍 Near me</button>
+        </form>
+        <p class="hint" id="locHint">Tip: you can also tap the map to pinpoint a spot.</p>
+
+        <div class="filters">
+          <label class="filter">
+            <span>Distance <strong id="distVal">2 km</strong></span>
+            <input id="distance" type="range" min="0.3" max="10" step="0.1" value="2" />
+          </label>
+          <label class="filter">
+            <span>Max budget <strong id="budgetVal">Any</strong></span>
+            <input id="budget" type="range" min="0" max="4" step="1" value="0" />
+          </label>
+          <label class="check">
+            <input id="includeUnknown" type="checkbox" checked />
+            Include places with unknown prices
+          </label>
+          <label class="filter">
+            <span>Sort by</span>
+            <select id="sort">
+              <option value="rating">Highest rating</option>
+              <option value="distance">Nearest first</option>
+              <option value="reviews">Most reviews</option>
+            </select>
+          </label>
+        </div>
+        <div class="chips" id="cuisineChips" aria-label="Cuisines"></div>
+      </div>
+
+      <div class="layout">
+        <div class="map-wrap"><div id="map" aria-label="Map of restaurants"></div></div>
+        <div>
+          <div id="status" class="status" role="status"></div>
+          <ul id="results" class="results"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETAIL VIEW -->
+    <section id="detailView" class="view" hidden></section>
+  </main>
+
+  <!-- SOURCES DIALOG -->
+  <dialog id="settingsDialog">
+    <form method="dialog" class="dialog-body">
+      <h2>Data sources</h2>
+      <p><strong>OpenStreetMap</strong> is always on. It is free and needs no key. It gives names, cuisines, addresses and opening hours, but no ratings or prices.</p>
+      <p>Add a <strong>Google Places API key</strong> to pull star ratings, review counts, price levels and written reviews. The key is stored only in this browser (localStorage). Restrict it to your domain in Google Cloud.</p>
+      <label class="field">Google Places API key
+        <input id="googleKey" type="password" placeholder="AIza…" autocomplete="off" />
+      </label>
+      <div class="dialog-actions">
+        <button class="btn ghost" value="cancel" type="submit">Close</button>
+        <button class="btn primary" id="saveKey" value="save" type="submit">Save key</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/providers.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
