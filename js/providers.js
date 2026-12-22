@@ -149,6 +149,30 @@ out center tags;`;
     })).filter((r) => r.name && r.lat != null);
   }
 
+  // ---------- Tripadvisor & menus, via the app server (keys stay on the server) ----------
+  // Returns null when the server has no Tripadvisor key or is not running (e.g. a static host).
+  async function fetchTripadvisor(center, radiusKm) {
+    const url = `${RL.apiBase}/api/tripadvisor/search?lat=${center.lat}&lon=${center.lon}&radius=${radiusKm}`;
+    let res;
+    try { res = await fetch(url); } catch (e) { return null; }
+    if (res.status === 503 || res.status === 404) return null;
+    if (!res.ok) throw new Error('Tripadvisor request failed (' + res.status + ')');
+    const json = await res.json();
+    return json.restaurants || [];
+  }
+
+  // Returns { available, found, items, message }.
+  async function fetchMenu(website) {
+    if (!website) return { available: true, found: false, items: [], message: 'No website is on record for this place, so its menu cannot be checked.' };
+    try {
+      const res = await fetch(`${RL.apiBase}/api/menu?url=${encodeURIComponent(website)}`);
+      if (res.status === 404 || res.status === 502 || res.status === 0) throw new Error('no server');
+      return await res.json();
+    } catch (e) {
+      return { available: false, found: false, items: [], message: 'Menu lookup needs the app server (node server/server.mjs). It is not reachable from this page.' };
+    }
+  }
+
   // ---------- Merge records that describe the same place ----------
   function samePlace(a, b) {
     const d = haversineKm(a.lat, a.lon, b.lat, b.lon) * 1000;
@@ -166,7 +190,11 @@ out center tags;`;
         hit.sources.push(...rec.sources);
         hit.reviews.push(...rec.reviews);
         hit.menu.push(...rec.menu);
-        hit.cuisines = [...new Set([...hit.cuisines, ...rec.cuisines])];
+        const seenC = new Map();
+        for (const c of [...hit.cuisines, ...rec.cuisines]) {
+          if (!seenC.has(c.toLowerCase())) seenC.set(c.toLowerCase(), c);
+        }
+        hit.cuisines = [...seenC.values()];
         hit.priceLevel = hit.priceLevel ?? rec.priceLevel;
         hit.address = hit.address || rec.address;
         hit.phone = hit.phone || rec.phone;
@@ -194,7 +222,8 @@ out center tags;`;
   }
 
   global.RL = {
-    haversineKm, geocode, fetchOsm, fetchGoogle, mergeSources, combinedRating,
+    apiBase: '', // same origin as the app; set to the server URL if the app is hosted elsewhere
+    haversineKm, geocode, fetchOsm, fetchGoogle, fetchTripadvisor, fetchMenu, mergeSources, combinedRating,
     getGoogleKey, setGoogleKey,
   };
 })(window);

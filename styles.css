@@ -167,6 +167,7 @@ input[type="range"] { accent-color: var(--coral); width: 100%; }
 .sources { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
 .sources li { background: #f6f3ff; padding: 10px 12px; border-radius: 12px; }
 .menu { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.menu-section { margin: 14px 0 6px; font-size: 14px; color: var(--coral); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 .menu li { display: flex; justify-content: space-between; padding: 10px 12px; background: #fff7ea; border-radius: 12px; }
 .review { border-top: 1px dashed #e9e2ff; padding-top: 12px; margin-top: 12px; }
 .review:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }

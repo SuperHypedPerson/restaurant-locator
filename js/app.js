@@ -98,6 +98,7 @@
 
     const token = ++loadToken;
     state.errors = [];
+    state.noTripadvisor = false;
     setStatus('Searching restaurants from several sources…');
     const lists = [];
 
@@ -106,7 +107,10 @@
     const gP = key
       ? RL.fetchGoogle(c, RADIUS_KM, key).then((l) => lists.push(l)).catch((err) => state.errors.push(err.message))
       : Promise.resolve();
-    await Promise.all([osmP, gP]);
+    const taP = RL.fetchTripadvisor(c, RADIUS_KM)
+      .then((l) => { if (l) lists.push(l); else state.noTripadvisor = true; })
+      .catch((err) => state.errors.push(err.message));
+    await Promise.all([osmP, gP, taP]);
     if (token !== loadToken) return; // a newer search has started
 
     state.all = RL.mergeSources(lists);
@@ -178,7 +182,8 @@
     if (!state.center) return setStatus('Search a place, use “Near me”, or tap the map to begin.');
     if (!state.fetched) return;
     const parts = [list.length + ' of ' + state.all.length + ' places match'];
-    if (!RL.getGoogleKey()) parts.push('ratings & prices need a Google key (see Sources)');
+    if (!RL.getGoogleKey()) parts.push('Google ratings need a key (see Sources)');
+    if (state.noTripadvisor) parts.push('Tripadvisor is off on this server');
     if (state.errors.length) parts.push('some sources failed: ' + state.errors.join('; '));
     setStatus(parts.join(' · '), state.errors.length ? 'warn' : '');
 
@@ -268,15 +273,9 @@
         ]))
       : [el('p', { class: 'muted', text: 'No written reviews available yet. They come from the Google Places source when a key is set.' })];
 
-    const menu = r.menu.length
-      ? r.menu.map((m) => el('li', {}, [el('span', { text: m.item }), el('span', { class: 'price', text: m.price })]))
-      : [];
-    const menuBlock = el('section', { class: 'panel' }, [
-      el('h3', { text: 'Menu & prices' }),
-      menu.length
-        ? el('ul', { class: 'menu' }, menu)
-        : el('p', { class: 'muted', text: 'No menu is available yet. Menus are not published through the OpenStreetMap or Google data this app uses. The next step is to extract them from the restaurant website (see README).' }),
-    ]);
+    const menuBody = el('div', { class: 'menu-body' }, [el('p', { class: 'muted', text: 'Looking for the menu on the restaurant website…' })]);
+    const menuBlock = el('section', { class: 'panel' }, [el('h3', { text: 'Menu & prices' }), menuBody]);
+    loadMenuInto(menuBody, r);
 
     const facts = el('dl', { class: 'facts' }, [
       r.cuisines.length ? [el('dt', { text: 'Cuisine' }), el('dd', { text: r.cuisines.join(', ') })] : null,
@@ -322,6 +321,31 @@
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mini);
       L.marker([r.lat, r.lon]).addTo(mini);
     }, 30);
+  }
+
+  async function loadMenuInto(box, r) {
+    const data = await RL.fetchMenu(r.website);
+    if (!box.isConnected) return; // user has navigated away
+    box.replaceChildren();
+    if (data.found && data.items.length) {
+      const bySection = new Map();
+      for (const it of data.items) {
+        if (!bySection.has(it.section)) bySection.set(it.section, []);
+        bySection.get(it.section).push(it);
+      }
+      for (const [section, items] of bySection) {
+        box.append(el('h4', { class: 'menu-section', text: section }));
+        box.append(el('ul', { class: 'menu' }, items.map((m) => el('li', {}, [
+          el('span', { text: m.item }), el('span', { class: 'price', text: m.price }),
+        ]))));
+      }
+      box.append(el('p', { class: 'muted small', text: data.message }));
+    } else {
+      box.append(el('p', { class: 'muted', text: data.message || 'No menu found.' }));
+    }
+    if (data.checked && data.checked.length) {
+      box.append(el('p', { class: 'muted small', text: 'Pages checked: ' + data.checked.join(', ') }));
+    }
   }
 
   // ---------- Routing ----------
